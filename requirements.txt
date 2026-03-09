@@ -1,0 +1,12 @@
+streamlit
+opencv-python
+numpy
+pillow
+torch
+easyocr
+transformers
+sentencepiece
+accelerate
+deskew
+matplotlib
+pdf2image
