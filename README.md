@@ -8,12 +8,3 @@ This project is a Handwritten OCR System that uses a CRNN (CNN + BiLSTM + CTC) a
 - **Web Interface**: A Streamlit app to upload images and view OCR results.
 - **Evaluation**: Metrics like CER and WER included.
 
-## Setup
-1. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. Run the Streamlit app:
-   ```bash
-   streamlit run app.py
-   ```
