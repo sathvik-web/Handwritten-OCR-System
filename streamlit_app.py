@@ -1,12 +1,17 @@
 import streamlit as st
 from PIL import Image
 import numpy as np
+from inference import CRNNPredictor
 
 st.title("✍️ Handwritten OCR System")
 
 st.write(
     "Upload an image containing handwritten text and the model will convert it into digital text."
 )
+
+@st.cache_resource
+def load_predictor() -> CRNNPredictor:
+    return CRNNPredictor(model_path="best_model.pth", vocab_path="vocab.txt")
 
 uploaded_file = st.file_uploader("Upload Image", type=["png", "jpg", "jpeg"])
 
@@ -19,11 +24,8 @@ if uploaded_file:
     # Convert image to numpy
     img = np.array(image)
 
-    # Call your OCR pipeline
-    # Example: run.py or model inference
-    from run import predict
-
-    result = predict(img)
+    predictor = load_predictor()
+    result = predictor.predict_page(img)
 
     st.subheader("Detected Text")
     st.write(result)

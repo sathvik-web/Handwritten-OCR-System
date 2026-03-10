@@ -13,7 +13,15 @@ This project is a Handwritten OCR System that uses a CRNN (CNN + BiLSTM + CTC) a
    ```bash
    pip install -r requirements.txt
    ```
-2. Run the Streamlit app:
+2. Generate synthetic data and train a stronger baseline model:
+   ```bash
+   python run.py --epochs 20 --samples 2500 --img_width 256 --skip_app
+   ```
+3. Run the Streamlit app:
    ```bash
    streamlit run app.py
    ```
+
+## Notes
+- In the app, pick `Custom CRNN (trained)` to use your local trained model (`best_model.pth` + `vocab.txt`).
+- You can also choose TrOCR or EasyOCR for comparison.

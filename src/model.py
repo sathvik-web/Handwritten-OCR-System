@@ -1,6 +1,5 @@
 import torch
 import torch.nn as nn
-import torchvision.models as models
 
 class CRNN(nn.Module):
     def __init__(self, img_height, num_classes, map_to_seq_hidden=64, rnn_hidden=256, leaky_relu=False):
@@ -50,14 +49,6 @@ class CRNN(nn.Module):
         convRelu(6, True)  # 512x1 -> 512x1
 
         self.cnn = cnn
-        
-        # Map to sequence
-        self.map_to_seq = nn.Linear(512 * (img_height // 16), map_to_seq_hidden) 
-        # Actually with the pooling logic above:
-        # H=32 -> Pool1 -> 16 -> Pool2 -> 8 -> Pool3(2,1) -> 4 -> Pool4(2,1) -> 2 -> Conv6 -> 1?
-        # Wait, the pooling kernel (2,2) reduces H by half.
-        # 32 -> 16 -> 8 -> 4 -> 2 -> 1.
-        # So output height is 1. Number of channels is 512.
         
         self.rnn = nn.Sequential(
             nn.LSTM(512, rnn_hidden, bidirectional=True, batch_first=True),

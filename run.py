@@ -1,23 +1,46 @@
-import streamlit as st
-from PIL import Image
-import numpy as np
+import subprocess
+import sys
+import argparse
 
-st.title("✍️ Handwritten OCR System")
 
-st.write("Upload an image and the model will detect handwritten text.")
+def run_command(command: str) -> None:
+    print(f"Running: {command}")
+    subprocess.check_call(command, shell=True)
 
-uploaded_file = st.file_uploader("Upload Image", type=["png", "jpg", "jpeg"])
 
-if uploaded_file is not None:
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--samples", type=int, default=2500, help="Synthetic samples to generate")
+    parser.add_argument("--epochs", type=int, default=20, help="Training epochs")
+    parser.add_argument("--batch_size", type=int, default=32, help="Training batch size")
+    parser.add_argument("--img_width", type=int, default=256, help="Training image width")
+    parser.add_argument("--skip_train", action="store_true", help="Skip data generation and training")
+    parser.add_argument("--skip_app", action="store_true", help="Skip launching Streamlit app")
+    args = parser.parse_args()
 
-    image = Image.open(uploaded_file)
-    st.image(image, caption="Uploaded Image", use_column_width=True)
+    python_exe = sys.executable
 
-    img = np.array(image)
+    if not args.skip_train:
+        print("--- Step 1: Generating Synthetic Data ---")
+        run_command(
+            f"{python_exe} scripts/create_dummy_data.py "
+            f"--num_samples {args.samples} --width {args.img_width} --height 32"
+        )
 
-    # TEMP DEMO (until we connect model)
-    import pytesseract
-    text = pytesseract.image_to_string(img)
+        print("\n--- Step 2: Training CRNN Model ---")
+        run_command(
+            f"{python_exe} -m src.train "
+            f"--labels_path data/dummy/labels.txt "
+            f"--epochs {args.epochs} "
+            f"--batch_size {args.batch_size} "
+            f"--img_width {args.img_width} "
+            f"--save_dir ."
+        )
 
-    st.subheader("Detected Text")
-    st.write(text)
+    if not args.skip_app:
+        print("\n--- Step 3: Launching Web App ---")
+        run_command(f"streamlit run app.py")
+
+
+if __name__ == "__main__":
+    main()

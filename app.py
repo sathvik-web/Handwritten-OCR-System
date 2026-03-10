@@ -3,8 +3,9 @@ import cv2
 import numpy as np
 from PIL import Image
 import torch
-import easyocr
+import os
 
+from inference import CRNNPredictor
 from src.preprocess import preprocess_image
 from src.segmentation import segment_lines
 
@@ -24,8 +25,16 @@ st.sidebar.title("OCR Settings")
 
 model_choice = st.sidebar.radio(
     "Choose OCR Engine",
-    ["TrOCR Transformer", "EasyOCR Lightweight"]
+    ["Custom CRNN (trained)", "TrOCR Transformer", "EasyOCR Lightweight"]
 )
+
+use_line_segmentation = st.sidebar.checkbox(
+    "Segment Into Text Lines",
+    True
+)
+
+model_path = st.sidebar.text_input("CRNN model path", "best_model.pth")
+vocab_path = st.sidebar.text_input("CRNN vocab path", "vocab.txt")
 
 denoise_strength = st.sidebar.slider(
     "Denoise Strength",
@@ -72,8 +81,42 @@ if uploaded_file is not None:
 
         ocr_input = processed if use_preprocessed else image_np
 
+        # ---------- CUSTOM CRNN ----------
+        if model_choice == "Custom CRNN (trained)":
+
+            @st.cache_resource
+            def load_crnn(model_fp: str, vocab_fp: str):
+                if not os.path.exists(model_fp):
+                    raise FileNotFoundError(
+                        f"Model file not found: {model_fp}. Run training first via run.py or src/train.py."
+                    )
+                return CRNNPredictor(model_path=model_fp, vocab_path=vocab_fp)
+
+            with st.spinner("Running custom CRNN model..."):
+                try:
+                    predictor = load_crnn(model_path, vocab_path)
+                    if use_line_segmentation:
+                        lines = segment_lines(ocr_input)
+                        if not lines:
+                            lines = [ocr_input]
+
+                        results = []
+                        progress = st.progress(0)
+                        for i, line in enumerate(lines):
+                            results.append(predictor.predict_line(line, apply_preprocess=use_preprocessed))
+                            progress.progress((i + 1) / len(lines))
+                        full_text = "\n".join(results)
+                    else:
+                        full_text = predictor.predict_page(
+                            ocr_input,
+                            apply_preprocess=use_preprocessed,
+                        )
+                except Exception as e:
+                    st.error(str(e))
+                    st.stop()
+
         # ---------- TROCR ----------
-        if model_choice == "TrOCR Transformer":
+        elif model_choice == "TrOCR Transformer":
 
             from transformers import (
                 TrOCRProcessor,
@@ -144,10 +187,8 @@ if uploaded_file is not None:
 
             @st.cache_resource
             def load_easyocr():
-                return easyocr.Reader(
-                    ['en'],
-                    gpu=torch.cuda.is_available()
-                )
+                import easyocr
+                return easyocr.Reader(['en'], gpu=torch.cuda.is_available())
 
             reader = load_easyocr()
 
